@@ -1,0 +1,29 @@
+name: apply-pr414-ambr
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: payload
+      - uses: actions/checkout@v4
+        with:
+          ref: 405-compact-cache-token-usage
+          path: repo
+      - name: Apply ambr and transcript, commit, push
+        run: |
+          set -euo pipefail
+          base64 -d payload/1-ambr.b64.txt | gunzip > repo/test/__snapshots__/test_snapshot_html.ambr
+          cp payload/2-transcript.html repo/claude_code_log/html/templates/transcript.html
+          cd repo
+          git config user.name hchc00787
+          git config user.email 346683525+hchc00787@users.noreply.github.com
+          git add test/__snapshots__/test_snapshot_html.ambr claude_code_log/html/templates/transcript.html
+          git diff --cached --stat
+          git commit -m "Split minimal gutter token figures onto two lines"
+          git push origin 405-compact-cache-token-usage
